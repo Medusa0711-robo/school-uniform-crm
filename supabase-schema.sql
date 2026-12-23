@@ -4,6 +4,7 @@ create table if not exists public.schools (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
   name text not null,
+  client_type text not null default 'School',
   district text not null,
   beat text not null default '',
   students integer,
@@ -24,9 +25,11 @@ create table if not exists public.visits (
   user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
   school_id uuid references public.schools(id) on delete set null,
   school text not null,
+  client_type text not null default 'School',
   district text not null default '',
   beat text not null default '',
   visit_date date not null default current_date,
+  contact_mode text not null default 'In-person visit',
   contact text not null default '',
   phone text not null default '',
   opportunity text not null default '',
@@ -36,6 +39,10 @@ create table if not exists public.visits (
   notes text not null default '',
   created_at timestamptz not null default now()
 );
+
+alter table public.schools add column if not exists client_type text not null default 'School';
+alter table public.visits add column if not exists client_type text not null default 'School';
+alter table public.visits add column if not exists contact_mode text not null default 'In-person visit';
 
 -- Protected roles: new signups become salespeople. Only a project owner can
 -- promote the manager through SQL Editor (never expose role changes to clients).
@@ -49,9 +56,9 @@ alter table public.profiles add column if not exists email text not null default
 insert into public.profiles (id,email) select id,email from auth.users on conflict (id) do nothing;
 create or replace function public.handle_new_user_profile()
 returns trigger language plpgsql security definer set search_path = public
-as $$ begin insert into public.profiles (id,email) values (new.id,coalesce(new.email,'')) on conflict (id) do update set email=excluded.email; return new; end $$;
+as $$ begin insert into public.profiles (id,email,role) values (new.id,coalesce(new.email,''),case when lower(coalesce(new.email,''))=lower('sharad.akbari@consultavalon.com') then 'manager' else 'salesperson' end) on conflict (id) do update set email=excluded.email,role=case when lower(excluded.email)=lower('sharad.akbari@consultavalon.com') then 'manager' else public.profiles.role end; return new; end $$;
 drop trigger if exists on_auth_user_profile_created on auth.users;
-create trigger on_auth_user_profile_created after insert or update of email on auth.users
+create trigger on_auth_user_profile_created after insert or update on auth.users
 for each row execute function public.handle_new_user_profile();
 create or replace function public.is_manager()
 returns boolean language sql stable security definer set search_path = public

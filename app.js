@@ -106,9 +106,9 @@ const wrap = $('#modalWrap');
 function openVisit(schoolId) {
   entryMode='visit'; $('#entryForm').reset(); $('#visitFields').hidden=false; $('#schoolFields').hidden=true;
   $('#visitSchool').required=true; $('#visitDate').required=true; $('#schoolName').required=false; $('#schoolDistrict').required=false;
-  $('#modalTitle').textContent='Log a school visit'; $('#modalHelp').textContent='Capture the conversation while it’s fresh.';
+  $('#modalTitle').textContent='Log outreach activity'; $('#modalHelp').textContent='Record a visit, call, WhatsApp or email while it’s fresh.';
   $('#formNotice').textContent='Keep notes practical: what was agreed, who owns the next step, and when it is due.';
-  $('#saveEntry').textContent='Save visit'; $('#visitDate').value=new Date().toISOString().slice(0,10);
+  $('#saveEntry').textContent='Save activity'; $('#visitDate').value=dateKey(new Date());
   render(); if(schoolId) $('#visitSchool').value=schoolId; wrap.classList.add('open');
 }
 function openSchool() {
@@ -116,7 +116,7 @@ function openSchool() {
   $('#visitSchool').required=false; $('#visitDate').required=false; $('#schoolName').required=true; $('#schoolDistrict').required=true;
   $('#modalTitle').textContent='Add a customer account'; $('#modalHelp').textContent='Add a school, corporate client, retailer or channel partner.';
   $('#formNotice').textContent='This account will appear in your private customer list.';
-  $('#saveEntry').textContent='Save school'; wrap.classList.add('open');
+  $('#saveEntry').textContent='Save account'; wrap.classList.add('open');
 }
 
 $('#logVisit').onclick=()=>openVisit(); $('#addSchool').onclick=openSchool;
@@ -153,7 +153,7 @@ function exportVisits(data=visits, prefix='School_Visit_Log') {
   const rows=[columns.map(([title])=>title),...data.map(v=>columns.map(([_,key])=>key==='user_id'?(profiles.find(p=>p.id===v.user_id)?.email||''):v[key]??''))];
   const x=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
   const rowXml=rows.map((row,ri)=>`<Row>${row.map((cell,ci)=>`<Cell><Data ss:Type="${ri>0&&columns[ci][1]==='students'&&cell!==''&&Number.isFinite(Number(cell))?'Number':'String'}">${x(cell)}</Data></Cell>`).join('')}</Row>`).join('');
-  const workbook=`<?xml version="1.0"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Worksheet ss:Name="School Visits"><Table>${rowXml}</Table></Worksheet></Workbook>`;
+  const workbook=`<?xml version="1.0"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Worksheet ss:Name="Customer Activity"><Table>${rowXml}</Table></Worksheet></Workbook>`;
   const url=URL.createObjectURL(new Blob([workbook],{type:'application/vnd.ms-excel;charset=utf-8'})),a=document.createElement('a'); a.href=url; a.download=`${prefix}_${new Date().toISOString().slice(0,10)}.xls`; a.click(); setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 $('#exportVisits').onclick=exportVisits;

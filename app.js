@@ -23,7 +23,7 @@ async function loadData() {
   if(userRole==='manager') {
     const [people,targetResult]=await Promise.all([db.from('profiles').select('id,email,role').order('email'),db.from('visit_targets').select('*').order('period_start',{ascending:false})]);
     if(people.error)throw people.error;if(targetResult.error)throw targetResult.error;profiles=people.data;targets=targetResult.data;
-  }
+  } else {profiles=[{id:currentUser.id,email:currentUser.email,role:'salesperson'}];targets=[];}
   if(userRole==='manager'){shell.hidden=true;$('#managerView').hidden=false;renderManagerDashboard();if(managerRefresh)clearInterval(managerRefresh);managerRefresh=setInterval(()=>loadData().catch(error=>console.warn('Dashboard refresh failed',error)),30000);return;}
   if(managerRefresh){clearInterval(managerRefresh);managerRefresh=null;}
   $('#managerView').hidden=true;setupPages();render();
